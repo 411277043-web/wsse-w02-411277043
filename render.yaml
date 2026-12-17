@@ -1,0 +1,16 @@
+# W13（LAB 11）：Render Docker Web Service Blueprint（免費方案）
+# 所有機密值（DATABASE_URL、W09_USERS_JSON）均設為 sync: false，於 Render Dashboard Environment 手動填入。
+services:
+  - type: web
+    name: unitpricecompare-411277043
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: W09_USERS_JSON
+        sync: false

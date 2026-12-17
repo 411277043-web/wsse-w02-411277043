@@ -20,6 +20,7 @@
 | LAB 08 | W10 | 網際服務測試與 Git 協作（Web Service Testing & Git Collaboration） | [LAB08_411277043.md](LAB08_411277043.md)、[tests/test_w10_lab.py](tests/test_w10_lab.py)、[docs/06_test_plan.md](docs/06_test_plan.md) |
 | LAB 09 | W11 | 持續整合與自動化品質管理（Continuous Integration & Automated QA） | [LAB09_411277043.md](LAB09_411277043.md)、[.github/workflows/api-tests.yml](.github/workflows/api-tests.yml) |
 | LAB 10 | W12 | Docker 與容器化技術（Docker & Containerization） | [LAB10_411277043.md](LAB10_411277043.md)、[Dockerfile](Dockerfile)、[.dockerignore](.dockerignore)、[tests/test_w12_storage.py](tests/test_w12_storage.py) |
+| LAB 11 | W13 | 正式環境設定與部署（Production Configuration & Deployment） | [LAB11_411277043.md](LAB11_411277043.md)、[render.yaml](render.yaml)、[scripts/smoke_api.py](scripts/smoke_api.py)、[tests/test_w13_config.py](tests/test_w13_config.py) |
 
 ## 執行 UnitPriceCompare API（LAB 06、LAB 07）
 

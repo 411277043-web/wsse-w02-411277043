@@ -5,17 +5,20 @@
 LAB 06（W08）完成 7 條 API；LAB 07（W09）為 5 條寫入 API 加上 Security(require_editor)，2 條 GET 維持公開。
 """
 
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, Path, Request, Response, Security, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import service
-from .database import Base, engine, get_db
+from . import models, service
+from .database import Base, engine, get_db, validate_runtime_config
 from .exceptions import DomainError, NotFoundError
 from .schemas import (
     ComparisonCreate,
@@ -30,21 +33,29 @@ from .security import CurrentUser, require_editor
 
 API_PREFIX = "/api/v1"  # LAB 04 servers.url
 
-# 第一次啟動時建立資料表；之後重新啟動 API，資料仍保留在 unitprice.db
-Base.metadata.create_all(bind=engine)
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """啟動時檢查正式環境必要設定，並於首次啟動時建立資料表。"""
+    validate_runtime_config()
+    models.Base.metadata.create_all(bind=engine)
+    yield
+
 
 app = FastAPI(
     title="UnitPriceCompare API",
-    version="1.0.0",
+    version="1.1.0",
     description=(
-        "LAB 07 - 單位價格比較服務（Student ID: 411277043）。"
-        "新增、修改、刪除需要 editor 的 X-API-Key；查詢與比價結果不需要。"
+        "單位價格比較服務（Student ID: 411277043）。"
+        "新增、修改、刪除需要 editor 的 X-API-Key；查詢、比價結果與健康檢查不需要。"
     ),
     openapi_tags=[
         {"name": "comparisons", "description": "比較（Comparison）的建立、查詢與刪除"},
         {"name": "items", "description": "比較中的商品（Item）"},
         {"name": "results", "description": "比價結果（Derived Resource，唯讀）"},
+        {"name": "operations", "description": "部署健康檢查與服務狀態探針"},
     ],
+    lifespan=lifespan,
 )
 router = APIRouter(prefix=API_PREFIX)
 
@@ -196,6 +207,27 @@ def get_result(comparison_id: ComparisonId, db: Session = Depends(get_db)):
 
 
 app.include_router(router)
+
+
+# ---------- W13：部署健康檢查（根路徑，不揭露連線字串或密碼） ----------
+
+
+@app.get(
+    "/health",
+    tags=["operations"],
+    operation_id="getHealth",
+    summary="Check service and database connectivity",
+)
+def health(db: Session = Depends(get_db)):
+    """基本部署檢查：驗證 HTTP 服務與資料庫皆能正常回應，不回傳任何敏感連線資訊。"""
+    try:
+        db.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "unavailable", "database": "unreachable"},
+        )
+    return {"status": "ok", "database": "reachable"}
 
 
 # ---------- 錯誤處理：全部轉成 LAB 04 的 ErrorResponse ----------
