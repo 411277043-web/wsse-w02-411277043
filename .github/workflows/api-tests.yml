@@ -43,11 +43,11 @@ jobs:
         run: python -m pytest -q
 
   docker-build:
-    name: Docker image build
+    name: Docker image build & volume persistence
     needs: api-tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-      - name: Build Docker image
-        run: docker build -t unitpricecompare:ci .
+      - name: Build Docker image & verify volume persistence
+        run: bash scripts/verify_w12_docker.sh
