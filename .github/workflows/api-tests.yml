@@ -41,3 +41,13 @@ jobs:
       # 測試用的假金鑰由 tests/conftest.py 注入，CI 不需要任何 Secret
       - name: Run pytest
         run: python -m pytest -q
+
+  docker-build:
+    name: Docker image build
+    needs: api-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Build Docker image
+        run: docker build -t unitpricecompare:ci .
