@@ -5,6 +5,8 @@
 - Student ID: 411277043
 - GitHub Username: 411277043-web
 - Case: UnitPriceCompare（單位價格比較服務）
+- Production URL: https://unitpricecompare-411277043.onrender.com
+- Swagger UI: https://unitpricecompare-411277043.onrender.com/docs
 
 ## LAB 紀錄
 
