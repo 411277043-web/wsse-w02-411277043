@@ -11,6 +11,8 @@ from app.main import API_PREFIX
 
 CONTRACT_FILE = Path(__file__).resolve().parents[1] / "openapi.yaml"
 HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
+# 根路徑的維運探針端點（獨立於 /api/v1 業務 Contract）
+OPS_OPERATIONS = {("/health", "get")}
 # Contract 的 Schema 名稱 → 程式中的 Pydantic Model 名稱（只有 Response Model 的命名不同）
 SCHEMA_NAMES = {"Item": "ItemRead", "Comparison": "ComparisonRead"}
 
@@ -36,7 +38,7 @@ def test_paths_and_methods_match_contract(client):
         for method in path_item
         if method in HTTP_METHODS
     }
-    assert live_operations == contract_operations(load_contract())
+    assert live_operations == contract_operations(load_contract()) | OPS_OPERATIONS
 
 
 def test_operation_ids_and_status_codes_match_contract(client):

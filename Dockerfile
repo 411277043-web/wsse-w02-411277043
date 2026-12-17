@@ -24,5 +24,5 @@ USER appuser
 # 宣告容器內監聽的埠號；實際對外公開由 docker run -p 8000:8000 指定。
 EXPOSE 8000
 
-# --host 0.0.0.0：讓容器外透過 Port Mapping 連入。
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Render 預設提供 PORT=10000；本機容器未設定時維持 8000。
+CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
