@@ -21,6 +21,7 @@
 | LAB 09 | W11 | 持續整合與自動化品質管理（Continuous Integration & Automated QA） | [LAB09_411277043.md](LAB09_411277043.md)、[.github/workflows/api-tests.yml](.github/workflows/api-tests.yml) |
 | LAB 10 | W12 | Docker 與容器化技術（Docker & Containerization） | [LAB10_411277043.md](LAB10_411277043.md)、[Dockerfile](Dockerfile)、[.dockerignore](.dockerignore)、[tests/test_w12_storage.py](tests/test_w12_storage.py) |
 | LAB 11 | W13 | 正式環境設定與部署（Production Configuration & Deployment） | [LAB11_411277043.md](LAB11_411277043.md)、[render.yaml](render.yaml)、[scripts/smoke_api.py](scripts/smoke_api.py)、[tests/test_w13_config.py](tests/test_w13_config.py) |
+| LAB 12 | W14–W15 | 服務營運、可觀測性與 AI 整合（Operation, Observability & AI Integration） | [LAB12_411277043.md](LAB12_411277043.md)、[app/ai_service.py](app/ai_service.py)、[tests/test_w14_observability.py](tests/test_w14_observability.py)、[tests/test_w15_gemini.py](tests/test_w15_gemini.py)、[tests/accept_w15_gemini.py](tests/accept_w15_gemini.py) |
 
 ## 執行 UnitPriceCompare API（LAB 06、LAB 07）
 
@@ -74,15 +75,17 @@ python -m pytest -q
 
 | 檔案 | 層級 | 責任 |
 |---|---|---|
-| `app/main.py` | Router | 7 條 API、Status Code 與 `Location`、把錯誤轉成 `ErrorResponse` |
-| `app/security.py` | Router（安全依賴） | LAB 07：以 `X-API-Key` 辨識使用者，`require_editor` 限制寫入 |
-| `app/schemas.py` | Router（Schema） | Request／Response 格式與單一欄位驗證（BR-01～BR-03、BR-05） |
+| `app/main.py` | Router | 7 條核心 API、W13／W14 探針（`/health`、`/live`、`/ready`）、W14 `X-Request-ID` 日誌與 W15 AI 解說端點 |
+| `app/ai_service.py` | Adapter | LAB 12（W15）：真實 Gemini API 呼叫、逾時與安全錯誤分類 |
+| `app/security.py` | Router（安全依賴） | LAB 07：以 `X-API-Key` 辨識使用者，`require_editor` 限制寫入與 AI 端點 |
+| `app/schemas.py` | Router（Schema） | Request／Response 格式、單一欄位驗證（BR-01～BR-03、BR-05）與 W15 AI 解說 Schema |
 | `app/service.py` | Service | `UnitConverter`、BR-04、BR-06～BR-10 |
 | `app/exceptions.py` | Service | 業務錯誤，不含 HTTP 細節 |
 | `app/repository.py` | Repository | 讀寫 Comparison／Item |
-| `app/models.py`、`app/database.py` | Database | SQLite 資料表與連線 |
-| `tests/` | 測試 | 驗收測試（AC）、安全測試（SEC）、W10 回歸測試（T01～T03）、Service 單元測試、Contract 一致性檢查 |
-| `openapi.yaml` | Contract | 目前的 API 契約（LAB 04 加上 LAB 07 的安全契約）；`LAB04_411277043_openapi.yaml` 保留 W06 繳交版本 |
+| `app/models.py`、`app/database.py` | Database | SQLAlchemy 資料表與 SQLite／PostgreSQL（Neon）環境切換 |
+| `Dockerfile`、`render.yaml` | Container / Deploy | LAB 10／11：Docker 容器化、`/data` Volume 與 Render Blueprint |
+| `tests/` | 測試 | W08～W15 驗收、安全、回歸、契約同步、儲存、部署設定、可觀測性與 Gemini AI 測試（90 passed） |
+| `openapi.yaml` | Contract | 目前的 API 契約（LAB 04 + LAB 07 安全 + LAB 12 AI 端點）；`LAB04_411277043_openapi.yaml` 保留 W06 繳交版本 |
 | `docs/` | 文件 | W09 版的需求、API 設計、架構、追溯矩陣與提交指引 |
 
 ## LAB 01 Teaching Mock

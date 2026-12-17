@@ -1,16 +1,14 @@
 openapi: 3.1.0
 info:
   title: UnitPriceCompare API
-  version: 1.1.0
+  version: 1.2.0
   description: |
-    UnitPriceCompare OpenAPI Contract（W09 / LAB 07 版）
+    UnitPriceCompare OpenAPI Contract（W15 / LAB 12 版）
     Student ID: 411277043 / GitHub Username: 411277043-web
 
-    本文件以 LAB 04（LAB04_411277043_openapi.yaml）為基礎，Method、Path、Schema 與原有 Status Code 不變。
-    LAB 07 新增 API Key 安全契約：
-    - 5 條寫入 API（新增、修改、刪除）需要 X-API-Key，且使用者必須是 editor（SEC-02、SEC-03）
-    - 2 條 GET 維持公開，不需要 X-API-Key（SEC-04）
-    OpenAPI 只能說明「需要 Key」；editor／viewer 的權限由後端 require_editor() 真正執行。
+    本文件以 LAB 04（LAB04_411277043_openapi.yaml）與 LAB 07 為基礎，原有 7 條 API 的 Method、Path、Schema 與 Status Code 不變。
+    - LAB 07：5 條寫入 API 需要 editor 的 X-API-Key；2 條既有 GET 維持公開（SEC-02～SEC-04）
+    - LAB 12（W15）：新增 GET /comparisons/{comparison_id}/ai-explanation，由 Python 算出排名與原始事實後交給 Gemini 解說購買取捨；需 editor 的 X-API-Key 以保護外部 AI 配額，外部 AI 不可用時回受控 503。
 
 servers:
   - url: http://127.0.0.1:8000/api/v1
@@ -23,6 +21,8 @@ tags:
     description: 比較中的商品（Item）
   - name: results
     description: 比價結果（Derived Resource，唯讀）
+  - name: ai
+    description: W15 Gemini AI 比價解說（不改變程式算出的單價與排名）
 
 paths:
   /comparisons:
@@ -260,6 +260,47 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /comparisons/{comparison_id}/ai-explanation:
+    parameters:
+      - $ref: '#/components/parameters/ComparisonId'
+    get:
+      tags: [ai]
+      operationId: getComparisonAIExplanation
+      security:
+        - ApiKeyAuth: []
+      summary: Get a Gemini AI explanation for an existing comparison
+      description: |
+        W15：先由後端以既有精確公式計算單價排名與商品事實，再將兩組事實傳給 Gemini 依購買重點解說取捨。
+        AI 不可修改程式算出的數值與排名；當 Gemini 金鑰缺漏、逾時或超額時回受控 503，既有查詢與比價端點仍正常運作。
+      parameters:
+        - name: priority
+          in: query
+          required: false
+          description: 使用者的購買考量重點
+          schema:
+            $ref: '#/components/schemas/ComparisonPriority'
+      responses:
+        '200':
+          description: AI explanation generated alongside verified ranking facts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIExplanationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Gemini AI 暫時不可用或伺服器設定異常（原有比價與查詢端點不受影響）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIDegradedResponse'
+
 components:
   securitySchemes:
     ApiKeyAuth:
@@ -443,6 +484,87 @@ components:
           description: Unit Price 最低的商品 ID；同值並列時有多個，依加入順序排列（BR-09、BR-10）
           items:
             type: integer
+
+    ComparisonPriority:
+      type: string
+      description: 使用者的購買考量重點
+      enum: [unit_price, total_spend, balanced]
+
+    RankedItemResult:
+      type: object
+      description: 依單價由低到高排序後的商品事實
+      required: [item_id, name, price, quantity, unit, normalized_quantity, unit_price, rank, is_best_choice]
+      properties:
+        item_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        price:
+          type: number
+        quantity:
+          type: number
+        unit:
+          $ref: '#/components/schemas/Unit'
+        normalized_quantity:
+          type: number
+        unit_price:
+          type: number
+        rank:
+          type: integer
+          minimum: 1
+        is_best_choice:
+          type: boolean
+
+    AIExplanationResponse:
+      type: object
+      description: W15 AI 比價解說回應，將程式計算事實（ranking）與 AI 解說（advice）明確分離
+      required: [status, provider, model, priority, comparison_id, measurement_type, base_unit, ranking, best_choice_item_ids, advice, notice]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        provider:
+          type: string
+          enum: [gemini]
+        model:
+          type: string
+        priority:
+          $ref: '#/components/schemas/ComparisonPriority'
+        comparison_id:
+          type: integer
+          minimum: 1
+        measurement_type:
+          $ref: '#/components/schemas/MeasurementType'
+        base_unit:
+          type: string
+          enum: [mL, g, piece]
+        ranking:
+          type: array
+          items:
+            $ref: '#/components/schemas/RankedItemResult'
+        best_choice_item_ids:
+          type: array
+          items:
+            type: integer
+        advice:
+          type: string
+        notice:
+          type: string
+
+    AIDegradedResponse:
+      type: object
+      description: W15 外部 AI 不可用時的受控降級格式（503）
+      required: [status, code, message]
+      properties:
+        status:
+          type: string
+          enum: [degraded]
+        code:
+          type: string
+          enum: [SERVICE_UNAVAILABLE]
+        message:
+          type: string
 
     ErrorResponse:
       type: object

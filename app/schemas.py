@@ -154,6 +154,45 @@ class ComparisonResult(BaseModel):
     best_choice_item_ids: list[int]  # BR-09、BR-10
 
 
+class ComparisonPriority(str, Enum):
+    """W15：使用者的購買考量重點，影響 AI 解說焦點，但不改變程式算出的單價與排名。"""
+
+    unit_price = "unit_price"
+    total_spend = "total_spend"
+    balanced = "balanced"
+
+
+class RankedItemResult(ItemResult):
+    """W15：依單位價格由低到高排序後的單一商品事實。"""
+
+    rank: int
+    is_best_choice: bool
+
+
+class AIExplanationResponse(BaseModel):
+    """W15：結合既有數學排名事實（ranking）與 Gemini 自然語言解說（advice）。"""
+
+    status: Literal["ok"] = "ok"
+    provider: Literal["gemini"] = "gemini"
+    model: str
+    priority: ComparisonPriority
+    comparison_id: int
+    measurement_type: MeasurementType
+    base_unit: Literal["mL", "g", "piece"]
+    ranking: list[RankedItemResult]
+    best_choice_item_ids: list[int]
+    advice: str
+    notice: str
+
+
+class AIDegradedResponse(BaseModel):
+    """W15：外部 AI 不可用時的受控降級回應（HTTP 503），不影響既有比價端點。"""
+
+    status: Literal["degraded"] = "degraded"
+    code: Literal["SERVICE_UNAVAILABLE"] = "SERVICE_UNAVAILABLE"
+    message: str
+
+
 class ErrorResponse(BaseModel):
     """統一錯誤格式；所有 4xx（以及 LAB 07 的 503）回應皆使用此格式。"""
 

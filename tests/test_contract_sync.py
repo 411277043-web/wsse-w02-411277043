@@ -12,7 +12,8 @@ from app.main import API_PREFIX
 CONTRACT_FILE = Path(__file__).resolve().parents[1] / "openapi.yaml"
 HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
 # 根路徑的維運探針端點（獨立於 /api/v1 業務 Contract）
-OPS_OPERATIONS = {("/health", "get")}
+OPS_OPERATIONS = {("/health", "get"), ("/live", "get"), ("/ready", "get")}
+PUBLIC_GET_PATHS = {"/comparisons/{comparison_id}", "/comparisons/{comparison_id}/result"}
 # Contract 的 Schema 名稱 → 程式中的 Pydantic Model 名稱（只有 Response Model 的命名不同）
 SCHEMA_NAMES = {"Item": "ItemRead", "Comparison": "ComparisonRead"}
 
@@ -80,5 +81,7 @@ def test_security_matches_contract(client):
                 continue
             live_operation = live["paths"][API_PREFIX + path][method]
             assert live_operation.get("security") == operation.get("security"), (method, path)
-            if method == "get":
+            if method == "get" and path in PUBLIC_GET_PATHS:
                 assert "security" not in operation
+            elif method == "get":
+                assert operation.get("security") == [{"ApiKeyAuth": []}]
